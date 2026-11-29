@@ -101,7 +101,7 @@ NEW_EDGES: dict[str, dict] = {
         # Bug fix 2026-09-22: the webhook emits uni_router_intent="service_change" for
         # intent="change_service" (INTENT_TO_UNI_ROUTER_INTENT in tools/universal_router_webhook.py)
         # — "change_service" is the tool-call intent name, not the DV routing value. Every other
-        # clinic's Node 2 checks {{uni_router_intent}} == "service_change" for this same hand-off.
+        # clinic's Node 2 checks uni_router_intent == "service_change" for this same hand-off.
         # The original 2026-04-10 edge (via the now-deleted original patch_node2c_edges_ryde.py)
         # had this right; this successor script, written from node_2c_complaint_intake.txt's own
         # (then-wrong) header comment, reproduced the bug and pushed it live on 2026-09-09.
