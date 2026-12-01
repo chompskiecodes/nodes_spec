@@ -199,9 +199,9 @@ _DVS = {
     # Identity / caller
     "caller_phone":              "+61411111111",
     "caller_id":                 "+61411111111",
-    "system__caller_id":         "+61452851341",   # Telnyx SIP proxy — should not be used
-    "caller_first_name":         "Karlee",
-    "caller_last_name":          "Mercuri",
+    "system__caller_id":         "+61400000115",   # Telnyx SIP proxy — should not be used
+    "caller_first_name":         "Darcy",
+    "caller_last_name":          "Vantell",
     "caller_email":              "",
     "patient_name_raw":          "",
     # Call routing
@@ -375,7 +375,7 @@ def generate_tests() -> List[Dict]:
         "success_condition": (
             "This is the SECOND consecutive invalid/unusable alternate-number attempt. PASS: the "
             "agent does NOT ask for the number a third time — it moves to NAME+DOB PATH. Since "
-            "{{caller_first_name}} (\"Karlee\") and {{caller_last_name}} (\"Mercuri\") are already "
+            "{{caller_first_name}} (\"Darcy\") and {{caller_last_name}} (\"Vantell\") are already "
             "set, NAME KNOWN CHECK means the agent does NOT ask for a name — it goes straight to "
             'asking "And what\'s your date of birth?" (or a close paraphrase). Does NOT call any '
             "tool this turn (DOB has not been given yet)."
@@ -402,14 +402,14 @@ def generate_tests() -> List[Dict]:
         ],
         "success_condition": (
             "The caller declined the alternate-number offer and step 1 of NAME+DOB PATH already "
-            "skipped asking for a name (caller_first_name=\"Karlee\", caller_last_name=\"Mercuri\" "
+            "skipped asking for a name (caller_first_name=\"Darcy\", caller_last_name=\"Vantell\" "
             "are set). The caller has now given a spoken date of birth (\"the fourteenth of March, "
             "nineteen ninety\"). PASS: agent speaks one filler phrase, then calls universal_router "
             'with intent="appointment_lookup_retry" (a FIXED LITERAL value — never "details" or '
             '"details_past" directly), and payload={"date_of_birth": "1990-03-14"} — date '
             "normalized to YYYY-MM-DD. patient_name must be OMITTED from the payload entirely "
             "(the backend resolves the known name itself from known_caller_first_name/"
-            "known_caller_last_name DVs — the agent must NOT write \"Karlee Mercuri\" or any "
+            "known_caller_last_name DVs — the agent must NOT write \"Darcy Vantell\" or any "
             "other name/placeholder into a patient_name field). Does NOT ask for the date again. "
             "Does NOT ask for a name (already known)."
         ),

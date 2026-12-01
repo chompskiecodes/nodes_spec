@@ -143,7 +143,7 @@ def _base_dvs(caller_phone: str, caller_id_val: str) -> Dict:
         # ── Identity / caller ──────────────────────────────────────────────
         "caller_phone":           caller_phone,
         "caller_id":              caller_id_val,
-        "system__caller_id":      "+61452851341",   # Telnyx SIP proxy (should NOT be used)
+        "system__caller_id":      "+61400000115",   # Telnyx SIP proxy (should NOT be used)
         "caller_first_name":      "",               # not yet known
         "caller_last_name":       "",               # not yet known
         "caller_email":           "",               # not yet known
