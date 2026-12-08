@@ -262,8 +262,8 @@ def _fail(text: str) -> Dict:
 
 
 ENTRY_MSG = (
-    "Our system finds appointments by the number you're calling from, and I wasn't able to "
-    "match it. Is the appointment maybe under a different number?"
+    "I couldn't find a booking under the number you're calling from, so what number is it "
+    "under, or what's your full name and date of birth?"
 )
 
 
