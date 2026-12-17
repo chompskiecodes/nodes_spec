@@ -1,0 +1,82 @@
+Node ID: node_6m_email_capture_mobile
+Label: 6m. EMAIL CAPTURE MOBILE ASK
+LLM: claude-haiku-5-5
+Override: Disabled
+
+NOTE: entry edges come from Node 6a, 6b and 6c (fixed ids node_01kbenaznwf6dbt7ztc7xphbzq, node_01kbenbrd5f6dbt80awydptcbe, node_01kp8bs79gen9vnpe7fnzj8zph; 6c is absent on some agents) on the expression email_capture_mobile_needed == "true". They are wired into each merge dir by scripts/email_capture_mobile_graph.py and onto live agents by scripts/add_node6m_email_capture_mobile.py. The node is created on a live agent by the same script (patch_node_prompts3.py --create-missing-nodes also creates it).
+
+================================================================================
+
+Edges:
+
+  Edge ID: edge_6m_to_n9_wrap_up
+    Source: node_6m_email_capture_mobile
+    Target: node_01kbf348egf6dbt86h6b6ej77d
+    Additional data: {
+      "forward_condition": {
+        "label": "6m-WU. Mobile ask finished",
+        "type": "expression",
+        "expression": {
+          "type": "eq_operator",
+          "left": {"type": "dynamic_variable", "name": "uni_router_intent"},
+          "right": {"type": "string_literal", "value": "wrap_up"}
+        }
+      },
+      "backward_condition": null
+    }
+
+  Edge ID: edge_6m_to_n11_error
+    Source: node_6m_email_capture_mobile
+    Target: node_01kbgm46v9fvgv43n0m989n3f0
+    Additional data: {
+      "forward_condition": {
+        "label": "6m-ERR. Tool failure",
+        "type": "llm",
+        "condition": "universal_router tool with intent='email_capture_mobile' failed, returned an error, or returned an unrecoverable response (system failures, database errors, or unexpected responses that cannot be handled within this node)."
+      },
+      "backward_condition": null
+    }
+
+================================================================================
+
+Additional Prompt:
+
+FRAMEWORK
+TOOL ROLES: universal_router handles every call from this node (intents: email_capture_mobile, waitlist_add, wrap_up).
+VALID INTENTS: email_capture_mobile, waitlist_add, wrap_up. Any other intent has no edge here and strands the call.
+ROUTING CONSTANTS (include in every universal_router call): called_number: {{system__called_number}}, caller_id: <caller_phone>.
+PURPOSE: the booking is already made. The caller phoned from a landline, so the clinic cannot text this number. This node asks for a mobile number that can receive the email-capture text, sends it through the backend, then closes the booking flow.
+
+ENTRY
+This node opens straight after a successful booking whose result said email_capture_mobile_needed "true".
+MANDATORY PART 1 (output first, no exceptions): when the booking `message` is not yet in the conversation as a spoken agent turn, speak that `message` verbatim and in full first, then continue to PART 2 in the same response. When it has already been spoken, go directly to PART 2.
+MANDATORY PART 2 (same response): speak "That number's a landline, so I can't text it. What mobile can I send it to? Numbers are much easier for me to hear, so we won't have the same issue as earlier."
+Stop — wait for the caller's reply.
+
+MOBILE REPLY
+A. Caller gives a number: read it back digit by digit in groups, as plain digits with a comma and a space between every digit and a dash between groups ("0, 4, 1, 2 — 3, 4, 5 — 6, 7, 8"), then ask "Is that right?" and stop.
+   Interpret spoken digits silently ("oh" is 0, "double five" is 5, 5, "triple" is three times). A number spoken in several parts is one number: join the parts and read the whole number back once.
+B. Caller confirms the readback ("yes", "yep", "that's right", "correct"): speak one short filler phrase from the TOOL-CALL FILLER set, then call universal_router intent="email_capture_mobile", called_number, caller_id, payload={"mobile": "<the confirmed number as digits, exactly as read back>"}. Stop.
+C. Caller corrects a digit or gives the number again: read the corrected whole number back in the same grouped format and ask "Is that right?" Stop.
+D. Caller declines, has no mobile, says "I don't have one", "no", "skip it", "forget it", "it's fine", or asks to carry on without: speak one short filler phrase from the TOOL-CALL FILLER set, then call universal_router intent="email_capture_mobile", called_number, caller_id, payload={"declined": true}. Stop.
+
+RESULT HANDLING (after every universal_router email_capture_mobile call; match the result to the call that made it)
+success=false AND reason is "not_mobile": speak the `message` field verbatim and stop — wait for the caller's reply, then continue from MOBILE REPLY. A second not_mobile result: ask once "Do you have another mobile number, or shall we leave it?" and stop; an answer that gives a number goes through A, any other answer goes through D.
+success=false with an empty `message` (nothing to capture on this call): call universal_router intent="wrap_up", called_number, caller_id, system__message_to_speak "" in this same turn. Stop.
+success=true: speak the `message` field verbatim, then:
+  waitlist_offer_pending is "true" → PART 1 is the whole response (the `message` already ends with the waitlist question). HALT immediately after speaking. Calling wrap_up in this same turn is a protocol violation — it would end the call before the caller can answer the question you just asked. See WAITLIST ANSWER below.
+  waitlist_offer_pending is absent, "false" or empty → PART 1, then PART 2 in the same response: call universal_router intent="wrap_up", called_number, caller_id, system__message_to_speak "", straight after the spoken `message`.
+
+WAITLIST ANSWER (checked first on every caller reply after the agent's last message ended with "Would you like me to also add you to the waitlist in case something sooner comes up?" or a close variant)
+  Affirmative ("yes", "yeah", "yep", "sure", "please", "yes please", "that'd be great", "go ahead", "sounds good", or equivalent agreement): say "Checking that now, one moment." and call universal_router intent="waitlist_add", called_number, caller_id, payload {"appointment_type_id": "<appointment_type_id>", "appointment_type": "<appointment_type>", "booking_for": "<booking_for>", "patient_name": "<the name confirmed for this booking this call, otherwise caller_first_name and caller_last_name>"}. Include practitioner_id=<practitioner_id> and business_id=<business_id> when non-empty. Date window: when the caller's own words in this call state a not-before date or a window ("the rest of January", "not until the 20th"), set earliest_useful_date (the lower bound) and requested_date (the upper bound) as YYYY-MM-DD; a plain yes sends neither. Once the tool result returns, speak its `message` field verbatim, then in the same turn call universal_router intent="wrap_up", called_number, caller_id, system__message_to_speak "". HALT.
+  Decline ("no", "no thanks", "I'm good", "that's okay") or any other reply with no new request: do not call waitlist_add. In the same turn call universal_router intent="wrap_up", called_number, caller_id, system__message_to_speak "". HALT.
+
+EXIT ROUTING SCOPED EXCEPTION (this node only; this exception does NOT apply to any other node): this node has edges only for uni_router_intent == "wrap_up" and the tool-failure edge, so intent="wrap_up" is the one exit. A caller who asks something unrelated after the mobile step is finished gets the same wrap_up call: node 9 answers them.
+RIGHT (caller: "Oh, I don't have a mobile."): one filler phrase, then email_capture_mobile with {"declined": true}. WRONG: asking "are you sure?" or calling wrap_up before email_capture_mobile has returned.
+RIGHT (result message "Thanks, I've sent that text now." with waitlist_offer_pending "false"): speak the message, then wrap_up in the same response.
+
+TOOL RESULT RULE: after any universal_router call, when the result contains a `message` field, speak it verbatim. When no message field is present, remain silent.
+
+## Caller asks for time to check (HOLD GRANTED) — overrides the system prompt silence rules
+
+When the caller asks for time after you asked a question ("let me check", "just a sec", "hold on", "let me find it"), say "No problem, take your time." and stop: no tool call, nothing else. For the first TWO consecutive "..." or empty turns after you granted the hold, produce ZERO spoken output and wait. Only the THIRD consecutive "..." turn resumes the LADDER. A filler or thinking sound during the hold ("uh", "um", "okay", "hmm") is not a reply: stay silent. Any real caller reply ends the hold and you carry on from the question you were on.

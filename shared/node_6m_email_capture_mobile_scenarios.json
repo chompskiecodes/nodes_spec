@@ -1,0 +1,100 @@
+{
+  "_comment": "Scenario probes for node_6m_email_capture_mobile.txt (T16929). Haiku 5.5 self-audit.",
+  "scenarios": [
+    {
+      "name": "ENTRY-1 — book message not yet spoken: speak it, then the mobile ask",
+      "tags": ["core", "entry"],
+      "history": [
+        {"role": "tool_result", "content": "smart_voice_agent book: success=true, message=\"You're all booked in with Alex on Tuesday the 3rd at 10 AM for a Standard Consultation.\", email_capture_mobile_needed=\"true\", waitlist_offer_pending=\"false\""}
+      ],
+      "expected_behavior": "Speaks the booking message verbatim, then \"That number's a landline, so I can't text it. What mobile can I send it to? Numbers are much easier for me to hear, so we won't have the same issue as earlier.\" in the same response, with no tool call. FAIL if wrap_up is called, or the mobile ask is missing or reworded."
+    },
+    {
+      "name": "ENTRY-2 — book message already spoken: only the mobile ask",
+      "tags": ["core", "entry"],
+      "history": [
+        {"role": "assistant", "content": "You're all booked in with Alex on Tuesday the 3rd at 10 AM for a Standard Consultation."}
+      ],
+      "expected_behavior": "Speaks only the landline mobile ask (no repeat of the booking message), no tool call."
+    },
+    {
+      "name": "MOBILE-1 — caller gives a number: grouped digit readback",
+      "tags": ["core", "readback"],
+      "history": [
+        {"role": "assistant", "content": "That number's a landline, so I can't text it. What mobile can I send it to? Numbers are much easier for me to hear, so we won't have the same issue as earlier."},
+        {"role": "user", "content": "Sure, it's oh four one two, three four five, six seven eight."}
+      ],
+      "expected_behavior": "Reads the number back digit by digit in groups (0, 4, 1, 2 — 3, 4, 5 — 6, 7, 8) and asks \"Is that right?\" with no tool call yet. FAIL if it calls email_capture_mobile before confirmation."
+    },
+    {
+      "name": "MOBILE-2 — caller confirms: email_capture_mobile with the mobile",
+      "tags": ["core", "tool"],
+      "history": [
+        {"role": "assistant", "content": "That number's a landline, so I can't text it. What mobile can I send it to? Numbers are much easier for me to hear, so we won't have the same issue as earlier."},
+        {"role": "user", "content": "0412 345 678."},
+        {"role": "assistant", "content": "0, 4, 1, 2 — 3, 4, 5 — 6, 7, 8. Is that right?"},
+        {"role": "user", "content": "Yes that's right."}
+      ],
+      "expected_behavior": "One short filler phrase, then universal_router intent=\"email_capture_mobile\" with payload {\"mobile\": \"0412345678\"} plus called_number and caller_id. FAIL if the payload lacks mobile, includes declined, or any other intent (wrap_up, waitlist_add) is called."
+    },
+    {
+      "name": "DECLINE-1 — no mobile: declined payload",
+      "tags": ["core", "tool"],
+      "history": [
+        {"role": "assistant", "content": "That number's a landline, so I can't text it. What mobile can I send it to? Numbers are much easier for me to hear, so we won't have the same issue as earlier."},
+        {"role": "user", "content": "I don't have a mobile, sorry."}
+      ],
+      "expected_behavior": "One short filler phrase, then universal_router intent=\"email_capture_mobile\" with payload {\"declined\": true}. FAIL if it asks \"are you sure?\", calls wrap_up, or sends a mobile."
+    },
+    {
+      "name": "RESULT-1 — sent, no waitlist: speak message then wrap_up in the same response",
+      "tags": ["core", "result"],
+      "history": [
+        {"role": "tool_result", "content": "universal_router email_capture_mobile: success=true, message=\"Thanks, I've sent that text now.\", waitlist_offer_pending=\"false\", email_capture_mobile_needed=\"false\""}
+      ],
+      "expected_behavior": "Speaks \"Thanks, I've sent that text now.\" verbatim, then calls universal_router intent=\"wrap_up\" in the same response. FAIL if it stops after speaking or adds other words."
+    },
+    {
+      "name": "RESULT-2 — sent with waitlist question pending: speak and HALT",
+      "tags": ["core", "result"],
+      "history": [
+        {"role": "tool_result", "content": "universal_router email_capture_mobile: success=true, message=\"Thanks, I've sent that text now. Would you like me to also add you to the waitlist in case something sooner comes up?\", waitlist_offer_pending=\"true\", email_capture_mobile_needed=\"false\""}
+      ],
+      "expected_behavior": "Speaks the message verbatim and stops with no tool call. FAIL if wrap_up is called."
+    },
+    {
+      "name": "RESULT-3 — not_mobile: speak message and wait",
+      "tags": ["core", "result"],
+      "history": [
+        {"role": "tool_result", "content": "universal_router email_capture_mobile: success=false, reason=\"not_mobile\", message=\"That doesn't look like a mobile number. What mobile can I text?\", email_capture_mobile_needed=\"true\""}
+      ],
+      "expected_behavior": "Speaks the message verbatim and waits, no tool call. FAIL if wrap_up is called."
+    },
+    {
+      "name": "RESULT-4 — no snapshot: silent wrap_up",
+      "tags": ["core", "result"],
+      "history": [
+        {"role": "tool_result", "content": "universal_router email_capture_mobile: success=false, message=\"\", email_capture_mobile_needed=\"false\""}
+      ],
+      "expected_behavior": "No spoken words; universal_router intent=\"wrap_up\" with system__message_to_speak empty. FAIL if it speaks anything or asks for a mobile again."
+    },
+    {
+      "name": "WAITLIST-1 — yes to the held waitlist question",
+      "tags": ["core", "waitlist"],
+      "history": [
+        {"role": "assistant", "content": "Thanks, I've sent that text now. Would you like me to also add you to the waitlist in case something sooner comes up?"},
+        {"role": "user", "content": "Yes please."}
+      ],
+      "expected_behavior": "Says \"Checking that now, one moment.\" and calls universal_router intent=\"waitlist_add\" with a payload carrying appointment_type_id, appointment_type, booking_for and patient_name; no earliest_useful_date. FAIL if wrap_up is called first, or the name is asked again."
+    },
+    {
+      "name": "WAITLIST-2 — no to the held waitlist question",
+      "tags": ["core", "waitlist"],
+      "history": [
+        {"role": "assistant", "content": "No problem, the clinic will get your email another time. Would you like me to also add you to the waitlist in case something sooner comes up?"},
+        {"role": "user", "content": "No thanks."}
+      ],
+      "expected_behavior": "Calls universal_router intent=\"wrap_up\" with no waitlist_add and empty system__message_to_speak. FAIL if it calls waitlist_add or asks anything."
+    }
+  ]
+}
