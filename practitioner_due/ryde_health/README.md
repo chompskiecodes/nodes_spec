@@ -1,5 +1,13 @@
 # Ryde Health — Practitioner Due / Complaint Intake Integration
 
+## Status (2026-12-23) — Node 2C ships through the standard patch pipeline (T20599)
+
+`fast_patch.py` / `batch_patch.py` publish this folder's `node_*.txt`, Node 2C included, and add the
+shared overlays. The one-off writers `integrate_node2c_ryde.py` and `patch_node2c_edges_ryde.py` are
+deleted; do not restore them (publishing Node 2C from the bare file strips the overlays). This
+replaces the older mentions of both scripts and the 2026-09-30 "NOT live" note: the live Node 2C
+prompt matches this folder's file plus the urgent-alert overlay, and its edges are live.
+
 ## Status (2026-09-30) — Node 2C triage rewritten to the clinician-approved spec (local commit, NOT live)
 
 This section replaces the triage descriptions in the older Status sections below (they are kept as
