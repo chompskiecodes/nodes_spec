@@ -262,13 +262,11 @@ NO HANDLER must be evaluated BEFORE QUESTION HANDLER. Haiku misclassifies "I jus
 
 ## Node 8 KB attachment
 
-**Always use the ElevenLabs UI — never the API** to attach KB documents to Node 8.
+Attach or replace with `/scrape_8` or `scripts/update_clinic_kb.py` (the dashboard's first save uses `tools/kb_elevenlabs_client.py`).
 
-Steps: Open agent → Node 8 → Knowledge Base → turn OFF "Inherit knowledge base" → add document directly to node. This sets `usage_mode: "auto"` (RAG).
+`usage_mode: "auto"` is NOT retrieval on its own: RAG also needs `prompt.rag.enabled=true`, which no agent has (2026-12-23), so the whole document is in the info node prompt every turn. Treat KB length as prompt length: keep it short.
 
-API PATCH sets `usage_mode: "prompt"` (full doc injected every turn — wrong).
-
-The patch script fetches remote state before PATCHing — KB config set via UI is preserved through future prompt patches.
+The patch script fetches remote state before PATCHing, so the attached KB is preserved through prompt patches.
 
 **IHW reference config:**
 - Document: `Owaq6kEFAKiOzmeuIrv6` ("intuitive health and wellness modality info")
