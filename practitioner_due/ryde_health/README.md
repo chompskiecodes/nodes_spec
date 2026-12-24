@@ -1,5 +1,10 @@
 # Ryde Health — Practitioner Due / Complaint Intake Integration
 
+## Node 1 (2026-12-24, T21892)
+
+Node 1 is generated into `nodes/clinics/ryde_health/` (template B with `COMPLAINT_INTAKE`, switched by the `practitioner_due` flag).
+No hand-kept Node 1 lives in this folder. Edit the generator, not the output.
+
 ## Status (2026-12-23) — Node 2C ships through the standard patch pipeline (T20599)
 
 `fast_patch.py` / `batch_patch.py` publish this folder's `node_*.txt`, Node 2C included, and add the
